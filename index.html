@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>⛳ Masters Pool 2026</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:#0b190b;color:#e8e0d0;font-family:Georgia,'Times New Roman',serif;min-height:100vh}
+
+/* ══ LOADING SCREEN ══ */
+#loading-screen{position:fixed;inset:0;background:#0b190b;z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+#loading-screen .ls-icon{font-size:48px;animation:spin 2s linear infinite}
+#loading-screen .ls-text{color:#C9A84C;font-size:14px;letter-spacing:2px;text-transform:uppercase}
+#loading-screen.hidden{display:none}
+@keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+
+/* ══ TOAST ══ */
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1a3a1a;border:1px solid #C9A84C;border-radius:8px;padding:10px 22px;font-size:13px;color:#e8e0d0;z-index:500;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1}
+#toast.err{border-color:#e05555;background:#2a1010}
+
+/* ══ ADMIN LOGIN OVERLAY ══ */
+#admin-overlay{display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,0.88);backdrop-filter:blur(5px);align-items:center;justify-content:center}
+#admin-overlay.show{display:flex}
+#admin-box{background:#0f2010;border:2px solid #C9A84C;border-radius:14px;padding:38px 42px;width:340px;text-align:center;box-shadow:0 0 70px rgba(201,168,76,0.25)}
+#admin-box .lock{font-size:34px;margin-bottom:12px}
+#admin-box h2{color:#C9A84C;font-size:17px;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px}
+#admin-box p{color:#7a9a7a;font-size:12px;margin-bottom:20px}
+#apw{width:100%;background:rgba(255,255,255,0.07);border:1px solid rgba(201,168,76,0.35);border-radius:6px;color:#e8e0d0;padding:10px 14px;font-size:16px;font-family:Georgia,serif;outline:none;text-align:center;letter-spacing:5px;margin-bottom:4px}
+#apw::placeholder{letter-spacing:1px;font-size:13px}
+#apw-err{color:#e06060;font-size:12px;min-height:20px;margin-bottom:10px;display:none}
+#apw-err.show{display:block}
+.abtn{width:100%;background:linear-gradient(135deg,#C9A84C,#9a7820);border:none;border-radius:8px;color:#0b190b;font-family:Georgia,serif;font-weight:bold;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;padding:12px;cursor:pointer;margin-bottom:10px}
+.acnc{background:none;border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#7a9a7a;font-family:Georgia,serif;font-size:12px;padding:8px 20px;cursor:pointer;width:100%}
+
+/* ══ HEADER ══ */
+#hdr{background:linear-gradient(180deg,#162816 0%,#0b190b 100%);border-bottom:3px solid #C9A84C;padding:26px 20px 20px;text-align:center}
+.eyebrow{font-size:10px;letter-spacing:4px;color:#4a6a4a;text-transform:uppercase;margin-bottom:6px}
+#hdr h1{font-size:clamp(20px,5vw,40px);color:#C9A84C;letter-spacing:3px;text-transform:uppercase;text-shadow:0 0 35px rgba(201,168,76,0.35);font-weight:bold;margin-bottom:5px}
+.sub{font-size:11px;color:#5a7a5a;letter-spacing:2px;text-transform:uppercase}
+.badges{display:flex;justify-content:center;gap:10px;margin-top:16px;flex-wrap:wrap}
+.badge{background:rgba(201,168,76,0.07);border:1px solid rgba(201,168,76,0.22);border-radius:9px;padding:7px 15px;text-align:center;min-width:76px}
+.badge .bi{font-size:16px}.badge .bv{color:#C9A84C;font-weight:bold;font-size:12px}.badge .bl{color:#5a7a5a;font-size:10px}
+
+/* ══ NAV ══ */
+#nav{display:flex;background:#0e1e0e;border-bottom:1px solid #1a3a1a;justify-content:center;flex-wrap:wrap}
+#nav button{padding:13px 20px;background:none;border:none;border-bottom:3px solid transparent;cursor:pointer;font-family:Georgia,serif;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#3a6a3a;font-weight:normal;transition:all .15s}
+#nav button.active{color:#C9A84C;font-weight:bold;border-bottom-color:#C9A84C}
+.nav-adm{color:#6a5a6a!important}
+.nav-adm.active{color:#CB8AC4!important;border-bottom-color:#CB8AC4!important}
+#abar{display:none;background:rgba(203,138,196,0.09);border-bottom:1px solid rgba(203,138,196,0.28);padding:6px 20px;text-align:center;font-size:11px;color:#CB8AC4;letter-spacing:1px}
+#abar.show{display:block}
+#abar a{color:#CB8AC4;text-decoration:underline;cursor:pointer}
+
+/* ══ CONTENT ══ */
+#content{max-width:1100px;margin:0 auto;padding:22px 16px 70px}
+.tab{display:none}.tab.active{display:block}
+
+/* ══ CARD ══ */
+.card{background:rgba(255,255,255,0.03);border:1px solid rgba(201,168,76,0.14);border-radius:11px;padding:20px 24px;margin-bottom:20px}
+.card.ac{border-color:rgba(203,138,196,0.22)}
+.ct{font-size:13px;color:#C9A84C;font-weight:bold;letter-spacing:.8px;text-transform:uppercase;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid rgba(201,168,76,0.14)}
+.ct.pu{color:#CB8AC4;border-bottom-color:rgba(203,138,196,0.18)}
+
+/* ══ RULES GRID ══ */
+.rg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.ri{padding:9px 11px;background:rgba(255,255,255,0.03);border-radius:6px}
+.ri .rk{font-size:11px;font-weight:bold;margin-bottom:2px}.ri .rv{color:#a09880;font-size:12px}
+
+/* ══ INPUTS ══ */
+.fl{display:block;font-size:11px;color:#7a9870;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+input[type=text],input[type=search],input[type=password]{background:rgba(255,255,255,0.07);border:1px solid rgba(201,168,76,0.22);border-radius:6px;color:#e8e0d0;padding:9px 13px;font-size:14px;font-family:Georgia,serif;outline:none;width:100%}
+input[type=number]{width:56px;text-align:center;padding:5px;font-size:13px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:4px;color:#e8e0d0;font-family:Georgia,serif;outline:none}
+input:disabled{opacity:.22;cursor:not-allowed}
+input[type=checkbox]{width:15px;height:15px;cursor:pointer;accent-color:#e05555}
+
+/* ══ TIER PICKER ══ */
+.th{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.td{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.tt{font-weight:bold;font-size:14px}.ts{color:#5a7a5a;font-size:12px}
+.tc{margin-left:auto;font-weight:bold;font-size:12px;color:#9a8a60}.tc.done{color:#60c060}
+.gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(188px,1fr));gap:6px;margin-bottom:26px}
+.gb{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.09);border-radius:6px;color:#c0b8a8;padding:8px 11px;cursor:pointer;font-family:Georgia,serif;font-size:12.5px;text-align:left;display:flex;justify-content:space-between;align-items:flex-start;gap:6px;transition:all .12s}
+.gb.sel{color:#fff}.gb.ful{opacity:.32;cursor:not-allowed}
+
+/* ══ BUTTONS ══ */
+.btn-gold{background:linear-gradient(135deg,#C9A84C,#9a7820);border:none;border-radius:8px;color:#0b190b;font-family:Georgia,serif;font-weight:bold;font-size:14px;letter-spacing:1.5px;text-transform:uppercase;padding:13px 36px;cursor:pointer;transition:opacity .15s}
+.btn-gold:hover{opacity:.88}.btn-gold:disabled{opacity:.4;cursor:not-allowed}
+.btn-red{background:rgba(200,50,50,0.13);border:1px solid rgba(200,50,50,0.38);border-radius:6px;color:#e07070;font-family:Georgia,serif;font-size:12px;padding:6px 14px;cursor:pointer}
+.btn-red:hover{background:rgba(200,50,50,0.22)}
+.btn-ol{background:transparent;border:1px solid rgba(201,168,76,0.3);border-radius:6px;color:#C9A84C;font-family:Georgia,serif;font-size:12px;padding:6px 14px;cursor:pointer}
+.btn-ol:hover{background:rgba(201,168,76,0.08)}
+
+/* ══ MESSAGES ══ */
+.msg{margin-top:10px;padding:9px 14px;border-radius:6px;font-size:13px;display:none}
+.msg.err{display:block;color:#e06060;background:rgba(210,60,60,0.1);border:1px solid rgba(210,60,60,0.28)}
+.msg.ok{display:block;color:#60c072;background:rgba(60,190,80,0.07);border:1px solid rgba(60,190,80,0.22)}
+
+/* ══ LEADERBOARD ══ */
+.lw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{padding:9px 10px;color:#6a8a6a;font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;font-weight:normal;font-family:Georgia,serif;border-bottom:1px solid rgba(201,168,76,0.18);white-space:nowrap}
+td{padding:11px 10px;border-bottom:1px solid rgba(255,255,255,0.04);vertical-align:middle}
+tr:nth-child(even) td{background:rgba(255,255,255,0.02)}
+tr.lrow td{background:rgba(201,168,76,0.05)!important}
+.chip{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;white-space:nowrap;margin:2px 2px 2px 0;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.1)}
+.chip.mc{color:#c07070;border-color:rgba(200,80,80,0.28)}
+.chip.rs{background:rgba(255,255,255,0.02);border-color:rgba(255,255,255,0.05);color:#2a4a2a;opacity:.6}
+
+/* ══ BREAKDOWN ══ */
+.bg2{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:12px}
+.ec{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:8px;padding:13px}
+.ec.ldr{border-color:rgba(201,168,76,0.38)}
+.ech{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.pr{display:flex;justify-content:space-between;font-size:12px;padding:2px 0}
+
+/* ══ ADMIN ══ */
+.ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:18px}
+.asb{background:rgba(203,138,196,0.06);border:1px solid rgba(203,138,196,0.18);border-radius:8px;padding:14px 16px}
+.asb .av{font-size:22px;font-weight:bold;color:#CB8AC4;margin-bottom:4px}.asb .al{font-size:11px;color:#7a6a7a;text-transform:uppercase;letter-spacing:.8px}
+.acr{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.ttb{padding:5px 14px;border-radius:20px;background:transparent;border:1px solid rgba(255,255,255,0.12);color:#3a6a3a;cursor:pointer;font-family:Georgia,serif;font-size:12px;transition:all .12s}
+.par{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;border-radius:7px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);margin-bottom:6px}
+.par .pn{font-weight:bold;color:#e8e0d0;font-size:13px}.par .pp{font-size:11px;color:#5a7a5a;margin-top:2px}
+.par .pa{display:flex;gap:8px;flex-shrink:0}
+
+/* ══ REFRESH BTN ══ */
+#refresh-lb{background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.22);border-radius:6px;color:#C9A84C;font-family:Georgia,serif;font-size:11px;padding:5px 14px;cursor:pointer;float:right;margin-top:-2px}
+#refresh-lb:hover{background:rgba(201,168,76,0.15)}
+
+/* ══ MISC ══ */
+.empty{text-align:center;padding:50px 20px;color:#2a5a2a}.empty .ei{font-size:36px;margin-bottom:12px}
+.pf{text-align:center;padding:38px}
+footer{text-align:center;font-size:10px;color:#162816;letter-spacing:2px;padding-bottom:22px;text-transform:uppercase}
+.ll{color:#C9A84C;font-weight:bold;font-size:11px}
+@media(max-width:600px){#nav button{padding:11px 12px;font-size:11px}.gg{grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}}
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div id="loading-screen">
+  <div class="ls-icon">⛳</div>
+  <div class="ls-text">Loading Pool Data…</div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Admin overlay -->
+<div id="admin-overlay">
+  <div id="admin-box">
+    <div class="lock">🔐</div>
+    <h2>Admin Access</h2>
+    <p>Enter the admin password to manage the pool.</p>
+    <input type="password" id="apw" placeholder="Password" onkeydown="if(event.key==='Enter')tryLogin()"/>
+    <div id="apw-err">Incorrect password — try again.</div>
+    <button class="abtn" onclick="tryLogin()">Unlock Admin →</button>
+    <button class="acnc" onclick="closeOverlay()">Cancel</button>
+  </div>
+</div>
+
+<!-- Header -->
+<div id="hdr">
+  <div class="eyebrow">Augusta National Golf Club &nbsp;·&nbsp; April 9–12, 2026</div>
+  <h1>⛳ The Masters Pool 2026</h1>
+  <div class="sub">90th Masters Tournament &nbsp;·&nbsp; Par 72 &nbsp;·&nbsp; Best 4 of 8 Golfers Count</div>
+  <div class="badges">
+    <div class="badge"><div class="bi">👥</div><div class="bv" id="b-ent">— / 30</div><div class="bl">Entries</div></div>
+    <div class="badge"><div class="bi">💰</div><div class="bv" id="b-pot">$—</div><div class="bl">Prize Pool</div></div>
+    <div class="badge"><div class="bi">🎯</div><div class="bv">8 Picks</div><div class="bl">Per Entry</div></div>
+    <div class="badge"><div class="bi">🏆</div><div class="bv">Lowest Score</div><div class="bl">Wins</div></div>
+  </div>
+</div>
+
+<!-- Nav -->
+<div id="nav">
+  <button class="active" onclick="showTab('entry')">✏️ Enter Pool</button>
+  <button onclick="showTab('leaderboard')">🏆 Leaderboard</button>
+  <button class="nav-adm" onclick="adminClick()">🔐 Admin</button>
+</div>
+<div id="abar">🔓 Admin Mode Active &nbsp;—&nbsp; <a onclick="logout()">Log Out</a></div>
+
+<!-- Content -->
+<div id="content">
+
+  <!-- ─── ENTRY ─── -->
+  <div id="tab-entry" class="tab active">
+    <div class="card">
+      <div class="ct">📋 Pool Rules</div>
+      <div class="rg">
+        <div class="ri" style="border-left:3px solid #D4AF37"><div class="rk" style="color:#D4AF37">🏅 Tier 1 — Elite (23)</div><div class="rv">Pick 3 · +500 to +6000</div></div>
+        <div class="ri" style="border-left:3px solid #6BAED6"><div class="rk" style="color:#6BAED6">🟢 Tier 2 — Contenders (23)</div><div class="rv">Pick 2 · +6000 to +10000</div></div>
+        <div class="ri" style="border-left:3px solid #74C476"><div class="rk" style="color:#74C476">🔵 Tier 3 — Dark Horses (20)</div><div class="rv">Pick 2 · +11000 to +20000</div></div>
+        <div class="ri" style="border-left:3px solid #CB8AC4"><div class="rk" style="color:#CB8AC4">⚪ Tier 4 — Longshots (29)</div><div class="rv">Pick 1 · +20000 and up / Amateurs</div></div>
+        <div class="ri" style="border-left:3px solid #C9A84C"><div class="rk" style="color:#C9A84C">8 Total Picks</div><div class="rv">3 + 2 + 2 + 1 per entry</div></div>
+        <div class="ri" style="border-left:3px solid #C9A84C"><div class="rk" style="color:#C9A84C">Best 4 Count</div><div class="rv">Lowest cumulative score vs. par wins</div></div>
+        <div class="ri" style="border-left:3px solid #C9A84C"><div class="rk" style="color:#C9A84C">Scoring Format</div><div class="rv">Relative to par (−8, E, +3, etc.)</div></div>
+        <div class="ri" style="border-left:3px solid #C9A84C"><div class="rk" style="color:#C9A84C">$25 Buy-In</div><div class="rv">30 entries max · $750 total pot</div></div>
+      </div>
+    </div>
+
+    <div class="card" id="efc">
+      <div class="ct">✏️ Submit Your Entry &nbsp;<span style="font-weight:normal;color:#7a8a7a;font-size:12px">(<span id="ec">—</span>/30 entered)</span></div>
+      <div style="margin-bottom:22px;max-width:340px">
+        <label class="fl">Your Name</label>
+        <input type="text" id="pni" placeholder="Enter your name…" onkeydown="if(event.key==='Enter')submitEntry()"/>
+      </div>
+      <div id="tier-pickers"></div>
+      <button class="btn-gold" id="submit-btn" onclick="submitEntry()">Submit Entry →</button>
+      <div class="msg" id="emsg"></div>
+    </div>
+
+    <div class="card pf" id="pfc" style="display:none">
+      <div style="font-size:32px;margin-bottom:10px">🎉</div>
+      <div style="color:#C9A84C;font-size:20px;margin-bottom:8px">Pool is Full!</div>
+      <div style="color:#6a9a6a">30/30 entries submitted · Prize pool: <b style="color:#C9A84C">$750</b></div>
+    </div>
+  </div>
+
+  <!-- ─── LEADERBOARD ─── -->
+  <div id="tab-leaderboard" class="tab">
+    <div class="card">
+      <div class="ct" id="lbt">
+        🏆 Pool Leaderboard
+        <button id="refresh-lb" onclick="refreshAll()">↻ Refresh</button>
+      </div>
+      <div id="lbe" class="empty"><div class="ei">⛳</div><div>No entries yet — head to Enter Pool to get started!</div></div>
+      <div class="lw" id="lbw" style="display:none">
+        <table>
+          <thead><tr>
+            <th style="text-align:left">Pos</th>
+            <th style="text-align:left">Participant</th>
+            <th style="text-align:center">R1</th><th style="text-align:center">R2</th>
+            <th style="text-align:center">R3</th><th style="text-align:center">R4</th>
+            <th style="text-align:center">TOTAL</th>
+            <th style="text-align:center">Behind</th>
+            <th style="text-align:left">Best 4 Golfers</th>
+          </tr></thead>
+          <tbody id="lbb"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card" id="bdc" style="display:none">
+      <div class="ct">📋 Full Entry Breakdown <span style="color:#5a7a5a;font-weight:normal;font-size:11px">(★ = counting toward best 4)</span></div>
+      <div class="bg2" id="bdg"></div>
+    </div>
+  </div>
+
+  <!-- ─── ADMIN ─── -->
+  <div id="tab-admin" class="tab">
+    <div class="card ac">
+      <div class="ct pu">⚙️ Admin Dashboard</div>
+      <div class="ag" id="adst"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn-ol" onclick="refreshAll()">↻ Refresh Data</button>
+        <button class="btn-red" onclick="resetAll()">🗑️ Reset All Data</button>
+      </div>
+    </div>
+
+    <div class="card ac">
+      <div class="ct pu">📊 Update Golfer Scores</div>
+      <div style="color:#7a6a8a;font-size:12px;margin-bottom:16px">Enter stroke totals per round (e.g. 70, 68). Leave blank = not yet played. MC checkbox locks R3/R4.</div>
+      <div class="acr">
+        <input type="search" id="ss" placeholder="Search golfer…" oninput="renderScores()" style="max-width:220px;border-color:rgba(203,138,196,0.28)"/>
+        <div id="ttabs"></div>
+      </div>
+      <div class="lw">
+        <table>
+          <thead><tr>
+            <th style="text-align:left">Golfer</th><th style="text-align:left">Odds</th>
+            <th style="text-align:center">R1</th><th style="text-align:center">R2</th>
+            <th style="text-align:center">R3</th><th style="text-align:center">R4</th>
+            <th style="text-align:center">Total</th><th style="text-align:center">MC</th>
+          </tr></thead>
+          <tbody id="sbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card ac">
+      <div class="ct pu">👥 Manage Participants</div>
+      <div style="color:#7a6a8a;font-size:12px;margin-bottom:14px">View all entries, expand picks, delete if needed.</div>
+      <div id="plist"></div>
+    </div>
+  </div>
+
+</div>
+
+<footer>Masters Pool 2026 &nbsp;·&nbsp; Augusta National &nbsp;·&nbsp; A Tradition Unlike Any Other</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// FIELD DATA
+// ═══════════════════════════════════════════════════════════════════
+const TIERS = {
+  1: [
+    {name:"Scottie Scheffler",   owgr:"1",  odds:"+500"},
+    {name:"Rory McIlroy",        owgr:"2",  odds:"+1000"},
+    {name:"Jon Rahm",            owgr:"6",  odds:"+1200"},
+    {name:"Bryson DeChambeau",   owgr:"7",  odds:"+1200"},
+    {name:"Ludvig \u00c5berg",   owgr:"5",  odds:"+1600"},
+    {name:"Xander Schauffele",   owgr:"3",  odds:"+1800"},
+    {name:"Tommy Fleetwood",     owgr:"11", odds:"+2200"},
+    {name:"Cameron Young",       owgr:"14", odds:"+2700"},
+    {name:"Collin Morikawa",     owgr:"4",  odds:"+2700"},
+    {name:"Matt Fitzpatrick",    owgr:"17", odds:"+3000"},
+    {name:"Justin Rose",         owgr:"16", odds:"+3000"},
+    {name:"Patrick Reed",        owgr:"—",  odds:"+3300"},
+    {name:"Hideki Matsuyama",    owgr:"18", odds:"+3500"},
+    {name:"Brooks Koepka",       owgr:"8",  odds:"+3800"},
+    {name:"Viktor Hovland",      owgr:"10", odds:"+4000"},
+    {name:"Robert MacIntyre",    owgr:"12", odds:"+4000"},
+    {name:"Jordan Spieth",       owgr:"15", odds:"+4000"},
+    {name:"Justin Thomas",       owgr:"13", odds:"+5000"},
+    {name:"Chris Gotterup",      owgr:"—",  odds:"+5000"},
+    {name:"Shane Lowry",         owgr:"9",  odds:"+5500"},
+    {name:"Tyrrell Hatton",      owgr:"—",  odds:"+5500"},
+    {name:"Joaquin Niemann",     owgr:"—",  odds:"+6000"},
+    {name:"Akshay Bhatia",       owgr:"—",  odds:"+6000"},
+  ],
+  2: [
+    {name:"Jake Knapp",          owgr:"—",  odds:"+6000"},
+    {name:"Corey Conners",       owgr:"—",  odds:"+6500"},
+    {name:"Patrick Cantlay",     owgr:"—",  odds:"+6500"},
+    {name:"Russell Henley",      owgr:"—",  odds:"+6600"},
+    {name:"Min Woo Lee",         owgr:"—",  odds:"+6600"},
+    {name:"Si Woo Kim",          owgr:"—",  odds:"+6600"},
+    {name:"Sam Burns",           owgr:"—",  odds:"+6600"},
+    {name:"Sepp Straka",         owgr:"—",  odds:"+7000"},
+    {name:"Jason Day",           owgr:"—",  odds:"+7500"},
+    {name:"Sungjae Im",          owgr:"—",  odds:"+8000"},
+    {name:"Daniel Berger",       owgr:"—",  odds:"+8000"},
+    {name:"Cameron Smith",       owgr:"—",  odds:"+8000"},
+    {name:"Sahith Theegala",     owgr:"—",  odds:"+8000"},
+    {name:"Adam Scott",          owgr:"—",  odds:"+8000"},
+    {name:"Marco Penge",         owgr:"—",  odds:"+8000"},
+    {name:"Harris English",      owgr:"—",  odds:"+9000"},
+    {name:"Jacob Bridgeman",     owgr:"—",  odds:"+9000"},
+    {name:"Max Homa",            owgr:"—",  odds:"+10000"},
+    {name:"Thomas Detry",        owgr:"—",  odds:"+10000"},
+    {name:"Will Zalatoris",      owgr:"—",  odds:"+10000"},
+    {name:"Gary Woodland",       owgr:"—",  odds:"+10000"},
+    {name:"Tony Finau",          owgr:"—",  odds:"+10000"},
+    {name:"Ben Griffin",         owgr:"—",  odds:"+10000"},
+  ],
+  3: [
+    {name:"Maverick McNealy",    owgr:"—",  odds:"+11000"},
+    {name:"Nicolai H\u00f8jgaard",owgr:"—", odds:"+12000"},
+    {name:"Anthony Kim",         owgr:"—",  odds:"+12500"},
+    {name:"J.J. Spaun",          owgr:"—",  odds:"+12500"},
+    {name:"Rasmus H\u00f8jgaard",owgr:"—",  odds:"+15000"},
+    {name:"Aaron Rai",           owgr:"—",  odds:"+15000"},
+    {name:"Billy Horschel",      owgr:"—",  odds:"+15000"},
+    {name:"Keegan Bradley",      owgr:"—",  odds:"+15000"},
+    {name:"Ryan Gerard",         owgr:"—",  odds:"+15000"},
+    {name:"Alex Noren",          owgr:"—",  odds:"+15000"},
+    {name:"Ryan Fox",            owgr:"—",  odds:"+15000"},
+    {name:"Wyndham Clark",       owgr:"20", odds:"+17500"},
+    {name:"Brian Harman",        owgr:"—",  odds:"+17500"},
+    {name:"Byeong Hun An",       owgr:"—",  odds:"+17500"},
+    {name:"Davis Thompson",      owgr:"—",  odds:"+17500"},
+    {name:"Taylor Pendrith",     owgr:"—",  odds:"+17500"},
+    {name:"Kurt Kitayama",       owgr:"—",  odds:"+17500"},
+    {name:"Matt McCarty",        owgr:"—",  odds:"+17500"},
+    {name:"Nico Echavarr\u00eda",owgr:"—",  odds:"+20000"},
+    {name:"Dustin Johnson",      owgr:"—",  odds:"+20000"},
+  ],
+  4: [
+    {name:"Sergio Garc\u00eda",          owgr:"—",  odds:"+20000"},
+    {name:"Casey Jarvis",                owgr:"—",  odds:"+20000"},
+    {name:"Tom McKibbin",                owgr:"—",  odds:"+20000"},
+    {name:"Tiger Woods",                 owgr:"—",  odds:"+25000"},
+    {name:"Jayden Schaper",              owgr:"—",  odds:"+20000"},
+    {name:"Phil Mickelson",              owgr:"—",  odds:"+25000"},
+    {name:"Bubba Watson",                owgr:"—",  odds:"+25000"},
+    {name:"Zach Johnson",                owgr:"—",  odds:"+30000"},
+    {name:"Fred Couples",                owgr:"—",  odds:"+35000"},
+    {name:"Mike Weir",                   owgr:"—",  odds:"+40000"},
+    {name:"Danny Willett",               owgr:"—",  odds:"+40000"},
+    {name:"Charl Schwartzel",            owgr:"—",  odds:"+40000"},
+    {name:"Harry Hall",                  owgr:"—",  odds:"+40000"},
+    {name:"Andrew Novak",                owgr:"—",  odds:"+40000"},
+    {name:"Nick Taylor",                 owgr:"—",  odds:"+40000"},
+    {name:"Li Haotong",                  owgr:"—",  odds:"+50000"},
+    {name:"Carlos Ortiz",                owgr:"—",  odds:"+50000"},
+    {name:"Jos\u00e9 Mar\u00eda Olaz\u00e1bal",owgr:"—",odds:"+75000"},
+    {name:"\u00c1ngel Cabrera",          owgr:"—",  odds:"+75000"},
+    {name:"Vijay Singh",                 owgr:"—",  odds:"+75000"},
+    {name:"Brian Campbell",              owgr:"—",  odds:"+40000"},
+    {name:"Aldrich Potgieter",           owgr:"—",  odds:"+30000"},
+    {name:"Aldo Papile (Am)",            owgr:"—",  odds:"Am"},
+    {name:"Jackson Herrington (Am)",     owgr:"—",  odds:"Am"},
+    {name:"Mason Howell (Am)",           owgr:"—",  odds:"Am"},
+    {name:"Ethan Fang (Am)",             owgr:"—",  odds:"Am"},
+    {name:"Fifa Laopakdee (Am)",         owgr:"—",  odds:"Am"},
+    {name:"Mateo Pulcini (Am)",          owgr:"—",  odds:"Am"},
+    {name:"Brandon Holtz (Am)",          owgr:"—",  odds:"Am"},
+  ]
+};
+
+const PICKS_NEEDED = {1:3,2:2,3:2,4:1};
+const TIER_LABEL   = {1:"🏅 Tier 1 — Elite",2:"🟢 Tier 2 — Contenders",3:"🔵 Tier 3 — Dark Horses",4:"⚪ Tier 4 — Longshots"};
+const TIER_SUB     = {1:"23 players · Pick 3",2:"23 players · Pick 2",3:"20 players · Pick 2",4:"29 players · Pick 1"};
+const TIER_COLOR   = {1:"#D4AF37",2:"#6BAED6",3:"#74C476",4:"#CB8AC4"};
+const PAR=72, MAX_ENT=30, BUY_IN=25;
+
+// ═══════════════════════════════════════════════════════════════════
+// APP STATE  (all loaded from server)
+// ═══════════════════════════════════════════════════════════════════
+let entries  = [];   // [{id, name, picks:[8 names], created_at}]
+let scoresDb = {};   // {golferName: {r1,r2,r3,r4,mc}}
+let picks    = {1:[],2:[],3:[],4:[]};
+let aTier    = 1;
+let isAdmin  = false;
+let adminToken = '';
+
+// ═══════════════════════════════════════════════════════════════════
+// API HELPERS
+// ═══════════════════════════════════════════════════════════════════
+const API = '/api/pool';
+
+async function apiFetch(action, method='GET', body=null) {
+  const opts = {
+    method,
+    headers: {'Content-Type':'application/json'},
+  };
+  if (isAdmin) opts.headers['x-admin-token'] = adminToken;
+  if (body)   opts.body = JSON.stringify(body);
+  const url = `${API}?action=${action}`;
+  const res = await fetch(url, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// LOAD / REFRESH
+// ═══════════════════════════════════════════════════════════════════
+async function loadData() {
+  const data = await apiFetch('load');
+  entries = data.entries || [];
+  // Build scores map from array
+  scoresDb = {};
+  (data.scores || []).forEach(s => {
+    scoresDb[s.golfer] = {r1:s.r1,r2:s.r2,r3:s.r3,r4:s.r4,mc:s.mc};
+  });
+}
+
+async function refreshAll() {
+  showToast('Refreshing…', false);
+  try {
+    await loadData();
+    updateBadges();
+    const active = document.querySelector('.tab.active')?.id;
+    if (active === 'tab-leaderboard') renderLB();
+    if (active === 'tab-admin' && isAdmin) { renderAdminStats(); renderScores(); renderPList(); }
+    showToast('✓ Updated');
+  } catch(e) { showToast('Refresh failed: '+e.message, true); }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════════════════
+function pR(v)   { const n=parseInt(v,10); return isNaN(n)?null:n; }
+function rp(s,r) { return s - PAR*r; }
+function fmt(n)  { if(n===null||n===undefined) return '—'; if(n===0) return 'E'; return n>0?'+'+n:String(n); }
+function col(n)  { if(n===null||n===undefined) return '#7a8a7a'; if(n<0) return '#e05555'; if(n===0) return '#e8e0d0'; return '#7EC8A4'; }
+function esc(s)  { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function last(n) { return n.split(' ').pop().replace(/\(.*\)/,'').trim(); }
+function hr(h)   { return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)].join(','); }
+
+function showToast(msg, isErr=false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show' + (isErr?' err':'');
+  clearTimeout(el._t);
+  el._t = setTimeout(()=>el.className='', 2500);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SCORING LOGIC
+// ═══════════════════════════════════════════════════════════════════
+function gStats(name) {
+  const s = scoresDb[name];
+  if(!s) return {str:0,rds:0,rel:null,mc:false,r1:null,r2:null,r3:null,r4:null};
+  const r1=pR(s.r1),r2=pR(s.r2),r3=pR(s.r3),r4=pR(s.r4);
+  if(s.mc){
+    const pl=[r1,r2].filter(v=>v!==null);
+    const st=pl.reduce((a,b)=>a+b,0);
+    return {str:st,rds:pl.length,rel:pl.length?rp(st,pl.length):null,mc:true,r1,r2,r3:null,r4:null};
+  }
+  const pl=[r1,r2,r3,r4].filter(v=>v!==null);
+  const st=pl.reduce((a,b)=>a+b,0);
+  return {str:st,rds:pl.length,rel:pl.length?rp(st,pl.length):null,mc:false,r1,r2,r3,r4};
+}
+
+function best4(allPicks) {
+  const ws=allPicks.map(n=>({name:n,...gStats(n)}));
+  const active=ws.filter(g=>!g.mc&&g.rds>0).sort((a,b)=>a.rel-b.rel);
+  const nodata=ws.filter(g=>!g.mc&&g.rds===0);
+  const mc=ws.filter(g=>g.mc);
+  const ord=[...active,...nodata,...mc];
+  return {top4:ord.slice(0,4),rest:ord.slice(4)};
+}
+
+function pScore(p) {
+  const {top4}=best4(p.picks);
+  const rnd=k=>{
+    const vs=top4.map(g=>g[k]).filter(v=>v!==null);
+    if(!vs.length) return null;
+    return vs.reduce((a,b)=>a+b,0)-PAR*vs.length;
+  };
+  const ts=top4.reduce((a,g)=>a+g.str,0);
+  const tr=top4.reduce((a,g)=>a+g.rds,0);
+  return {top4,r1:rnd('r1'),r2:rnd('r2'),r3:rnd('r3'),r4:rnd('r4'),total:tr>0?rp(ts,tr):null};
+}
+
+function leaderboard() {
+  return entries.map(p=>({...p,...pScore(p)}))
+    .sort((a,b)=>{
+      if(a.total===null&&b.total===null) return 0;
+      if(a.total===null) return 1; if(b.total===null) return -1;
+      return a.total-b.total;
+    });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ADMIN AUTH
+// ═══════════════════════════════════════════════════════════════════
+function adminClick() {
+  if(isAdmin){ showTab('admin'); return; }
+  document.getElementById('admin-overlay').classList.add('show');
+  document.getElementById('apw').value='';
+  document.getElementById('apw-err').classList.remove('show');
+  setTimeout(()=>document.getElementById('apw').focus(),80);
+}
+async function tryLogin() {
+  const pw = document.getElementById('apw').value;
+  try {
+    const res = await fetch(`${API}?action=verify_admin`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-admin-token':pw},
+      body:JSON.stringify({adminToken:pw})
+    });
+    const d = await res.json();
+    if(d.valid){
+      isAdmin=true; adminToken=pw;
+      document.getElementById('admin-overlay').classList.remove('show');
+      document.getElementById('abar').classList.add('show');
+      document.querySelectorAll('#nav button')[2].textContent='🔓 Admin';
+      showTab('admin');
+    } else {
+      document.getElementById('apw-err').classList.add('show');
+      document.getElementById('apw').value='';
+      document.getElementById('apw').focus();
+    }
+  } catch(e) { showToast('Login error: '+e.message, true); }
+}
+function closeOverlay(){ document.getElementById('admin-overlay').classList.remove('show'); }
+function logout(){
+  isAdmin=false; adminToken='';
+  document.getElementById('abar').classList.remove('show');
+  document.querySelectorAll('#nav button')[2].textContent='🔐 Admin';
+  showTab('entry');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════════════════════
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.remove('active'));
+  const idx={entry:0,leaderboard:1,admin:2}[name];
+  if(idx!==undefined) document.querySelectorAll('#nav button')[idx].classList.add('active');
+  if(name==='leaderboard') renderLB();
+  if(name==='admin'&&isAdmin){ renderAdminStats(); renderScores(); renderPList(); }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ENTRY FORM
+// ═══════════════════════════════════════════════════════════════════
+function renderPickers() {
+  let h='';
+  [1,2,3,4].forEach(t=>{
+    const p=picks[t], need=PICKS_NEEDED[t], done=p.length===need;
+    h+=`<div class="th">
+      <div class="td" style="background:${TIER_COLOR[t]}"></div>
+      <span class="tt" style="color:${TIER_COLOR[t]}">${TIER_LABEL[t]}</span>
+      <span class="ts">${TIER_SUB[t]}</span>
+      <span class="tc${done?' done':''}">${p.length}/${need} selected</span>
+    </div><div class="gg">`;
+    TIERS[t].forEach(g=>{
+      const sel=p.includes(g.name), full=!sel&&p.length>=need;
+      const bc=sel?TIER_COLOR[t]:'rgba(255,255,255,0.09)';
+      const bg=sel?`rgba(${hr(TIER_COLOR[t])},0.18)`:'rgba(255,255,255,0.04)';
+      const oc=sel?TIER_COLOR[t]:'#3a6a3a';
+      const oa=full?'':`onclick="tp(${t},'${g.name.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')"`;
+      h+=`<button class="gb${sel?' sel':''}${full?' ful':''}" style="border-color:${bc};background:${bg}" ${oa}>
+        <span>${sel?'&#10003; ':''}${esc(g.name)}</span>
+        <span style="font-size:11px;color:${oc};flex-shrink:0">${g.odds}</span>
+      </button>`;
+    });
+    h+=`</div>`;
+  });
+  document.getElementById('tier-pickers').innerHTML=h;
+}
+
+function tp(t,name) {
+  const c=picks[t];
+  if(c.includes(name)) picks[t]=c.filter(n=>n!==name);
+  else { if(c.length>=PICKS_NEEDED[t]) return; picks[t]=[...c,name]; }
+  renderPickers();
+}
+
+async function submitEntry() {
+  const el=document.getElementById('emsg'); el.className='msg';
+  const btn=document.getElementById('submit-btn');
+  const nm=document.getElementById('pni').value.trim();
+  const err=t=>{el.className='msg err';el.textContent=t;};
+  const ok=t=>{el.className='msg ok';el.textContent=t;};
+  if(!nm){ err('Please enter your name.'); return; }
+  for(let t=1;t<=4;t++){
+    if(picks[t].length!==PICKS_NEEDED[t]){
+      err(`Select exactly ${PICKS_NEEDED[t]} player${PICKS_NEEDED[t]>1?'s':''} from ${TIER_LABEL[t]}.`); return;
+    }
+  }
+  const all=[...picks[1],...picks[2],...picks[3],...picks[4]];
+  btn.disabled=true; btn.textContent='Saving…';
+  try {
+    await apiFetch('enter','POST',{name:nm, picks:all});
+    ok(`✓ Entry saved for ${nm}! Good luck!`);
+    document.getElementById('pni').value='';
+    picks={1:[],2:[],3:[],4:[]};
+    renderPickers();
+    await loadData();
+    updateBadges();
+  } catch(e) { err(e.message); }
+  btn.disabled=false; btn.textContent='Submit Entry →';
+}
+
+function updateBadges() {
+  const n=entries.length;
+  document.getElementById('b-ent').textContent=`${n} / ${MAX_ENT}`;
+  document.getElementById('b-pot').textContent=`$${n*BUY_IN}`;
+  document.getElementById('ec').textContent=n;
+  document.getElementById('lbt').innerHTML=`🏆 Pool Leaderboard — ${n} Entr${n===1?'y':'ies'} · $${n*BUY_IN} Prize Pool<button id="refresh-lb" onclick="refreshAll()">↻ Refresh</button>`;
+  if(n>=MAX_ENT){ document.getElementById('efc').style.display='none'; document.getElementById('pfc').style.display='block'; }
+  else { document.getElementById('efc').style.display='block'; document.getElementById('pfc').style.display='none'; }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// LEADERBOARD
+// ═══════════════════════════════════════════════════════════════════
+function renderLB() {
+  const lb=leaderboard();
+  const emp=document.getElementById('lbe');
+  const wrap=document.getElementById('lbw');
+  const bdc=document.getElementById('bdc');
+  if(!lb.length){ emp.style.display='block'; wrap.style.display='none'; bdc.style.display='none'; return; }
+  emp.style.display='none'; wrap.style.display='block'; bdc.style.display='block';
+  const ls=lb[0].total;
+  let rows='';
+  lb.forEach((p,i)=>{
+    const pos=i+1;
+    const beh=(p.total!==null&&ls!==null)?p.total-ls:null;
+    const {top4,rest}=best4(p.picks);
+    const ps=pos===1?'🥇 1':pos===2?'🥈 2':pos===3?'🥉 3':pos;
+    const pc=pos===1?'#C9A84C':pos===2?'#a0b0a0':pos===3?'#c09050':'#3a6a3a';
+    const rc=v=>`<td style="text-align:center;white-space:nowrap;color:${col(v)};font-weight:${v!==null&&v<0?'bold':'normal'}">${fmt(v)}</td>`;
+    const bh=pos===1?`<span class="ll">LEAD</span>`:beh!==null?`<span style="color:#8a9870">+${beh}</span>`:`<span style="color:#2a4a2a">—</span>`;
+    let chips='';
+    top4.forEach(g=>{
+      const r=g.rds>0?rp(g.str,g.rds):null;
+      chips+=`<span class="chip${g.mc?' mc':''}" style="color:${g.mc?'#c07070':col(r)};font-weight:${r!==null&&r<0?'bold':'normal'}">★ ${esc(last(g.name))} ${g.mc?'(MC)':fmt(r)}</span>`;
+    });
+    rest.forEach(g=>{
+      const r=g.rds>0?rp(g.str,g.rds):null;
+      chips+=`<span class="chip rs">${esc(last(g.name))} ${g.mc?'(MC)':fmt(r)}</span>`;
+    });
+    rows+=`<tr${pos===1?' class="lrow"':''}>
+      <td style="font-weight:bold;font-size:12px;white-space:nowrap;color:${pc}">${ps}</td>
+      <td style="font-weight:bold;color:#e8e0d0;white-space:nowrap">${esc(p.name)}</td>
+      ${rc(p.r1)}${rc(p.r2)}${rc(p.r3)}${rc(p.r4)}
+      <td style="text-align:center;font-weight:bold;font-size:15px;white-space:nowrap;color:${col(p.total)}">${fmt(p.total)}</td>
+      <td style="text-align:center;font-size:12px;white-space:nowrap">${bh}</td>
+      <td>${chips}</td>
+    </tr>`;
+  });
+  document.getElementById('lbb').innerHTML=rows;
+
+  let bd='';
+  lb.forEach((p,idx)=>{
+    const pos=idx+1;
+    const {top4}=best4(p.picks);
+    const t4n=top4.map(g=>g.name);
+    let tr='';
+    [1,2,3,4].forEach(t=>{
+      const tp=p.picks.filter(n=>TIERS[t].find(g=>g.name===n));
+      if(!tp.length) return;
+      tr+=`<div style="font-size:10px;color:${TIER_COLOR[t]};text-transform:uppercase;letter-spacing:.5px;margin:6px 0 2px">T${t}</div>`;
+      tp.forEach(n=>{
+        const gs=gStats(n),inb=t4n.includes(n);
+        tr+=`<div class="pr" style="color:${inb?'#e8e0d0':'#2a4a2a'}">
+          <span>${inb?'★ ':''}${esc(n)}</span>
+          <span style="color:${gs.mc?'#a06060':col(gs.rel)}">${gs.mc?'MC':fmt(gs.rel)}</span>
+        </div>`;
+      });
+    });
+    const med=pos===1?'🥇 ':pos===2?'🥈 ':pos===3?'🥉 ':`${pos}. `;
+    bd+=`<div class="ec${pos===1?' ldr':''}">
+      <div class="ech">
+        <span style="font-weight:bold;color:${pos===1?'#C9A84C':'#e8e0d0'};font-size:13px">${med}${esc(p.name)}</span>
+        <span style="font-weight:bold;font-size:14px;color:${col(p.total)}">${fmt(p.total)}</span>
+      </div>${tr}</div>`;
+  });
+  document.getElementById('bdg').innerHTML=bd;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ADMIN — STATS
+// ═══════════════════════════════════════════════════════════════════
+function renderAdminStats() {
+  const n=entries.length;
+  const mcc=Object.values(scoresDb).filter(s=>s.mc).length;
+  const rcs=[1,2,3,4].map(r=>Object.values(scoresDb).filter(s=>s['r'+r]!==null&&s['r'+r]!==undefined&&s['r'+r]!=='').length);
+  const cur=rcs.filter(c=>c>0).length;
+  document.getElementById('adst').innerHTML=`
+    <div class="asb"><div class="av">${n}/${MAX_ENT}</div><div class="al">Entries Submitted</div></div>
+    <div class="asb"><div class="av">$${n*BUY_IN}</div><div class="al">Total Prize Pool</div></div>
+    <div class="asb"><div class="av">${cur?'R'+cur:'—'}</div><div class="al">Active Round</div></div>
+    <div class="asb"><div class="av">${mcc}</div><div class="al">Players MC'd</div></div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ADMIN — SCORES
+// ═══════════════════════════════════════════════════════════════════
+function renderScores() {
+  const q=(document.getElementById('ss').value||'').toLowerCase();
+  const tabsEl=document.getElementById('ttabs');
+  if(q){ tabsEl.innerHTML=''; }
+  else {
+    let th='';
+    [1,2,3,4].forEach(t=>{
+      const a=t===aTier;
+      th+=`<button class="ttb" onclick="setTier(${t})"
+        style="border-color:${a?TIER_COLOR[t]:'rgba(255,255,255,0.12)'};background:${a?`rgba(${hr(TIER_COLOR[t])},0.12)`:'transparent'};color:${a?TIER_COLOR[t]:'#3a6a3a'}">
+        Tier ${t} (${TIERS[t].length})</button>`;
+    });
+    tabsEl.innerHTML=th;
+  }
+  let list;
+  if(q){
+    list=[];
+    [1,2,3,4].forEach(t=>TIERS[t].forEach(g=>{ if(!list.find(x=>x.name===g.name)&&g.name.toLowerCase().includes(q)) list.push({...g,tier:t}); }));
+  } else { list=TIERS[aTier].map(g=>({...g,tier:aTier})); }
+
+  let rows='';
+  list.forEach((g,i)=>{
+    const s=scoresDb[g.name]||{r1:null,r2:null,r3:null,r4:null,mc:false};
+    const gs=gStats(g.name);
+    const bg=i%2===0?'rgba(255,255,255,0.02)':'transparent';
+    const ri=r=>{
+      const lk=s.mc&&(r==='r3'||r==='r4');
+      return `<input type="number" value="${s[r]??''}" min="55" max="100" placeholder="—"
+        ${lk?'disabled':''}
+        onchange="saveScore('${g.name.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}','${r}',this.value)"
+        style="opacity:${lk?0.2:1}"/>`;
+    };
+    let tot;
+    if(gs.rel!==null){
+      const c=col(gs.rel),fw=gs.rel<0?'bold':'normal';
+      tot=`<div style="text-align:center"><span style="color:${c};font-weight:${fw}">${gs.str}</span><br><span style="font-size:11px;color:${c}">(${fmt(gs.rel)})</span></div>`;
+    } else { tot=`<span style="color:#2a4a2a">—</span>`; }
+    const tl=q?`<div style="font-size:10px;color:${TIER_COLOR[g.tier]}">Tier ${g.tier}</div>`:'';
+    rows+=`<tr style="background:${bg};border-bottom:1px solid rgba(255,255,255,0.04)">
+      <td style="padding:9px 10px"><div style="font-weight:bold;color:#e0d8c8">${esc(g.name)}</div>${tl}</td>
+      <td style="padding:9px 10px;color:#3a6a3a;font-size:12px">${g.odds}</td>
+      <td style="padding:9px 8px;text-align:center">${ri('r1')}</td>
+      <td style="padding:9px 8px;text-align:center">${ri('r2')}</td>
+      <td style="padding:9px 8px;text-align:center">${ri('r3')}</td>
+      <td style="padding:9px 8px;text-align:center">${ri('r4')}</td>
+      <td style="padding:9px 10px;text-align:center">${tot}</td>
+      <td style="padding:9px 10px;text-align:center">
+        <input type="checkbox" ${s.mc?'checked':''}
+          onchange="saveMC('${g.name.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}',this.checked)"/>
+      </td>
+    </tr>`;
+  });
+  document.getElementById('sbody').innerHTML=rows;
+}
+
+function setTier(t){ aTier=t; renderScores(); }
+
+async function saveScore(golfer, field, value) {
+  const v = value===''?null:parseInt(value,10);
+  // Optimistic update local cache
+  if(!scoresDb[golfer]) scoresDb[golfer]={r1:null,r2:null,r3:null,r4:null,mc:false};
+  scoresDb[golfer][field]=v;
+  try {
+    await apiFetch('upsert_score','POST',{golfer,field,value:v});
+    showToast(`✓ ${golfer.split(' ').pop()} ${field.toUpperCase()} saved`);
+  } catch(e) { showToast('Save failed: '+e.message,true); }
+}
+
+async function saveMC(golfer, checked) {
+  if(!scoresDb[golfer]) scoresDb[golfer]={r1:null,r2:null,r3:null,r4:null,mc:false};
+  scoresDb[golfer].mc=checked;
+  try {
+    await apiFetch('upsert_score','POST',{golfer,field:'mc',value:checked});
+    showToast(`✓ ${golfer.split(' ').pop()} MC ${checked?'set':'cleared'}`);
+    renderScores();
+  } catch(e) { showToast('Save failed: '+e.message,true); }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ADMIN — PARTICIPANT LIST
+// ═══════════════════════════════════════════════════════════════════
+function renderPList() {
+  if(!entries.length){
+    document.getElementById('plist').innerHTML='<div class="empty" style="padding:20px"><div>No entries yet.</div></div>';
+    return;
+  }
+  let h='';
+  entries.forEach((p,i)=>{
+    const ps=pScore(p);
+    const sm=p.picks.map(n=>last(n)).join(', ');
+    const dt=p.created_at?new Date(p.created_at).toLocaleString():'';
+    h+=`<div class="par">
+      <div style="flex:1;min-width:0">
+        <div class="pn">${i+1}. ${esc(p.name)} <span style="font-weight:normal;font-size:12px;color:${col(ps.total)}">${fmt(ps.total)}</span></div>
+        <div class="pp" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:380px">${esc(sm)}</div>
+        <div style="font-size:10px;color:#3a5a3a;margin-top:2px">${dt}</div>
+      </div>
+      <div class="pa">
+        <button class="btn-ol" style="font-size:11px;padding:4px 10px" onclick="toggleDetail('pd-${i}',this)">▼ Details</button>
+        <button class="btn-red" style="font-size:11px;padding:4px 10px" onclick="delEntry('${p.id}','${esc(p.name)}')">Delete</button>
+      </div>
+    </div>
+    <div id="pd-${i}" style="display:none;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);border-radius:7px;padding:12px;margin-bottom:8px;font-size:12px">
+      ${[1,2,3,4].map(t=>{
+        const tp=p.picks.filter(n=>TIERS[t].find(g=>g.name===n));
+        if(!tp.length) return '';
+        return `<div style="margin-bottom:8px">
+          <div style="color:${TIER_COLOR[t]};font-size:10px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">${TIER_LABEL[t]}</div>
+          ${tp.map(n=>{
+            const gs=gStats(n);
+            return `<div style="display:flex;justify-content:space-between;padding:2px 0;color:#c0b8a8">
+              <span>${esc(n)}</span>
+              <span style="color:${gs.mc?'#a06060':col(gs.rel)}">${gs.mc?'MC':fmt(gs.rel)}</span>
+            </div>`;
+          }).join('')}
+        </div>`;
+      }).join('')}
+    </div>`;
+  });
+  document.getElementById('plist').innerHTML=h;
+}
+
+function toggleDetail(id,btn){
+  const el=document.getElementById(id);
+  const open=el.style.display!=='none';
+  el.style.display=open?'none':'block';
+  btn.textContent=open?'▼ Details':'▲ Hide';
+}
+
+async function delEntry(id, name) {
+  if(!confirm(`Delete entry for "${name}"? Cannot be undone.`)) return;
+  try {
+    await apiFetch('delete_entry','POST',{id});
+    showToast(`✓ Deleted ${name}`);
+    await loadData(); updateBadges(); renderPList(); renderAdminStats();
+  } catch(e) { showToast('Delete failed: '+e.message,true); }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ADMIN — RESET
+// ═══════════════════════════════════════════════════════════════════
+async function resetAll() {
+  if(!confirm('⚠️ This will delete ALL entries and ALL scores permanently. Are you sure?')) return;
+  if(!confirm('Final confirmation — this cannot be undone. Reset everything?')) return;
+  try {
+    // Delete all entries one by one
+    for(const e of entries){
+      await apiFetch('delete_entry','POST',{id:e.id});
+    }
+    showToast('All data reset.');
+    await loadData(); updateBadges(); renderAdminStats(); renderScores(); renderPList();
+  } catch(e) { showToast('Reset failed: '+e.message,true); }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════════
+(async ()=>{
+  try {
+    await loadData();
+  } catch(e) {
+    // If API not configured yet, show friendly message
+    console.warn('API not available:', e.message);
+  }
+  renderPickers();
+  updateBadges();
+  document.getElementById('loading-screen').classList.add('hidden');
+})();
+</script>
+</body>
+</html>
